@@ -205,7 +205,7 @@ public class Main {
         out.writeUTF(a);
 
         System.out.println("Inicializando a leitura");
-        byte[] buffer = new byte[1024];
+        byte[] buffer = new byte[255];
 
         while (true) {
 
