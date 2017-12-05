@@ -200,7 +200,7 @@ public class Main {
         /*-------------------------------------------------*/
 
         //Mensagem para iniciar o envio de mensagens
-        String a = "conecta em mim :3";
+        String a = "funciona ai desgraça";
 
         out.writeUTF(a);
 
