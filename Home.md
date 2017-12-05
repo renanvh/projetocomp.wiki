@@ -10,7 +10,7 @@ A organização do projeto é dividida em duas partes principais, são elas:
 
 
 Para o entendimento deste projeto é importante ter o conhecimento das seguintes linguagens de programação bem como as seguintes ferramentas:
-* Linguagem de Programação _C_ (Arduino), _Java_ (Para implementação da comunicação e persistencia dos dados_);
+* Linguagem de Programação _C_ (Arduino), _Java_ (Para implementação da comunicação e persistencia dos dados);
 * [Arduino IDE](https://www.arduino.cc/en/main/software)
 * [MySQL](https://www.mysql.com/): Sistema gerenciador de banco de dados relacional de código aberto.
 
@@ -40,118 +40,99 @@ O sensor de temperatura é utilizado para monitorar a temperatura do ambiente.
 
 ![Exemplo Sensor de temperatura](https://ferpinheiro.files.wordpress.com/2011/09/untitled-sketch_bb2.jpg)
 
+
+### Ethernet Shield Arduino
+O Ethernet Shield Arduino é utilizado para serializar as informações coletadas pelos monitores de sensor e luminosidade, e disponibiliza-las em uma página web.
+
+![Ethernet Shield Arduino](https://www.filipeflop.com/wp-content/uploads/2017/07/1000701-1-300x300.jpg)
+
 ### HUB
 O HUB é utilizado para criar uma rede entre o Ethernet Shield Arduino e o cmputador que irá coletar e armazenar os dados monitorados pelos sensores de luminosidade e temperatura.
 
 ![HUB](http://images.tcdn.com.br/img/img_prod/494653/hub_encore_8_portas_10_100_enh908_nwy_246_2_20170204040928.jpg)
 
-Para ligar a bomba AD20P ao projeto, foi utilizado um relé juntamente com uma fonte de 12v. O funcionamento ocorre da seguinte forma. A fonte é ligada em uma tomada, o cabo positivo da fonte é conectado ao relé, e o cabo negativo é conectado diretamente na bomba d'água. O cabo positivo da bomba AD20P é conectado ao relé. O relé faz o chaveamento da energia vinda da fonte, podendo ligar e desligar a bomba.
+Para criar a rede utilizando o HUB, um lado de todos os 3 cabos de rede deve ser ligado ao HUB, sendo 1 ligado ao ponto que permite a conexao com a Internet, outro ligado ao Ethernet Shield Arduino, e outro ligado ao computador que estara rodando o código Java para coletar os dados dos sensores.
 
 ### Jumpers
 Os jumpers são utilizados para realizar a ligação entre os componentes utilizados e o arduino.
 
-
 ![Jumpers](http://img.dxcdn.com/productimages/sku_146935_1.jpg)
-
-### Lâmpada Fluorescente
-A Lampada foi utilizada para prover a iluminação e controlar a umidade e temperatura no interior da estufa (Para obter um melhor resultado é necessário a utilização de lâmpadas especificas). 
-
-![Lâmpada Fluorescente](https://http2.mlstatic.com/D_Q_NP_765176-MLB26243325438_102017-Q.jpg)
-
-### Fonte 12V
-A fonte foi utilizada para prover alimentação para a bomba d'água.
-
-![Fonte 12V](https://mlb-s1-p.mlstatic.com/986301-MLB20313132874_062015-C.jpg)
-
-### Coolers L100BK Storm
-Os coolers foram utilizados para prover uma circulação de ar no interior da estufa. Os coolers inferiores são para exaustão e os coolers superiores são para ventilação.
-
-![Coolers](https://static.wmobjects.com.br/imgres/arquivos/ids/10216784-344-344/.jpg)
-
-### Caixa de madeira
-A caixa foi a base do projeto, todos os componentes físicos estão montados dentro da caixa. Para um melhor proveito da iluminação, o interior da caixa foi pintado de branco, e para facilitar o deslocamento, foi adicionado rodinhas na base.
-
-![Caixa de madeira](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24331401_1814559458578747_554673658_n.jpg?oh=2cdcd15b7978f503f2808010622ed99b&oe=5A25E236)
-
 
 
 ***
 
 ## Código do Arduino
 
-O código utilizado para realizar as funções da estufa (irrigar, ler valores dos sensores, ligar lampada) foi organizado em funções. As funções são as seguintes:
 
-### Leitura
-A função _leitura()_ realiza a leitura dos sensores utilizados no projeto. Segue o código da mesma.
+### Configuração e criação do servidor Ethernet Shield
 
 ``` C
-void leitura()
+Configuração e criação do servidor Ethernet Shield
 {
-  DHT.read11(dht_dpin); //Lê as informações do sensor
-  int valor_analogico = analogRead(pino_sinal_analogico); //Lê o valor do sensor de umidade da terra YL-69 
-  umidade_ar=(DHT.humidity); //Atribui o valor da umidade do ar para a variável global "umidade_ar"
-  temperatura=(DHT.temperature); //Atribui o valor da temperatura para a variável global "temperatura"
-  umidade_solo=(valor_analogico); ////Atribui o valor da umidade do solo para a variável global "umidade_solo"
-  delay(1000); //Espera um segundo 
+// mac que sera utilizado pelo Ethernet Shield - qualquer mac pode ser especificado
+byte mac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };  
+// endereço IP que sera utilizado pelo Ethernet Shield - IP valido na rede
+byte ip[] = { 172, 16, 1, 100 };    
+// gateway da rede que o Ethernet Shield sera ligado
+byte gateway[] = {172, 16, 1, 65 };
+// mascara da rede que o Ethernet Shield sera ligado
+byte subnet[] = { 255, 255, 255, 0 };
+// cria o servidor do Ethernet Shield
+// 80 porta que sera utilizada pelo Ethernet Shield
+EthernetServer server = EthernetServer(80); 
 }
 ```
-### Luz
-A função _luz()_ é responsável por ligar a iluminação da estufa. A iluminação é ativada ou quando a umidade do ar estiver muito grande ou quando o usuário solicitar.
+### Inicialização dos serviços
 
 ``` C
-void luz(){
-  if(controleLuz == 1){   
-    digitalWrite(portLuz,HIGH);
-    digitalWrite(pino_cooler,HIGH);
-    controleLuz = 0;
-    }else{
-    digitalWrite(portLuz,LOW);
-    digitalWrite(pino_cooler,LOW);      
-    controleLuz = 1;
-    }
-  }
-```
-A função verifica o estado atual da lâmpada (_controleLuz_), e em seguida realiza a ação de desligar ou ligar a mesma, e altera o estado da variável _controleLuz_.
+void setup()
+{
+  // inicia as comunicações em serie
+  Serial.begin(9600);
+  
+  // inicializa o servidor do ethenet shield
+  Ethernet.begin(mac, ip, gateway, subnet);
 
-### Bomb 
-A função _bomb()_ é responsável por ligar e desligar a bomba d'água. A bomba pode ser ligada ou quando o solo estiver muito seco ou quando o usuário solicitar.
-
-``` C
-void bomb(){
-    digitalWrite(portBomb,LOW);
-    delay(3000);
-    digitalWrite(portBomb,HIGH);
-  }
+  // espera as conexoes ao ethernet shield
+  server.begin();
+}
 ```
-A bomba fica ligada por 3 segundos, e então é desligada.
 
 ### Loop
 A função _loop()_ integra todas as outras funções. Ela fica executando infinitamente, e é nela que ocorre a seleção das ações a serem realizadas, tanto automáticas quanto solicitadas por usuários.
 ``` C
-void loop(){
-  leitura();
-  if (Serial.available() > 0) {
-    // read the incoming byte:
-    int incomingByte = Serial.read();
-    if(umidade_solo >= 900){
-        bomb();
-      }
-    if(umidade_ar>= 65 && controleLuz==0){
-        luz();
-      }
-    if(incomingByte == 49){
-      luz();
-    }
-    else if(incomingByte == 50){
-      bomb();  
-    }
-    }
+void loop() {
+  // verifica se o cliente conectou ao servidor Ethernet Shield
+  EthernetClient client = server.available();
   
+ if (client){
+    while (client.connected()){
+      if (client.available()){
+       // monitora os valores coletados pelos sensores de temperatura e luminosidade
+        valorTemp = analogRead(analogPin_temp);
+        valorLumi = analogRead(analogPin_lumi);
+        Serial.print(valorTemp);
+        Serial.print("-");
+        Serial.println(valorLumi);
+        
+      // cria uma string com "valortempetura - valorlumisodade"
+        String teste = String(valorTemp) + String("-") +String(valorLumi);
+      // cria o vetor para ser enviado pelo Ethernet Shield
+        char enviar[255];
+      // salva a string no vetor que sera enviado
+        teste.toCharArray(enviar,255);
+      // envia os dados via Ethernet Shield para uma pagina web
+        client.write(enviar);
+        
+        client.flush();
+        delay(10000);
+      }  
+    }
+    delay(1);
+    client.stop();
+  }
 }
 ``` 
-Primeiramente é feito a leitura dos sensores, e atualizadas as informações sobre a planta. Após isso, é verificado se existe alguma entrada vinda do usuário, por exemplo, ligar a lampada. Logo depois é verificado se os valores dos sensores estão mostrando um ambiente benéfico a planta, caso contrário, as medidas necessárias são tomadas (irrigar, ligar luz).
-
-
 
 ***
 
