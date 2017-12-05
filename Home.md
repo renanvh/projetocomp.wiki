@@ -152,145 +152,90 @@ Para a persistência utilizamos o _Java Persistence API_ (ou simplesmente JPA), 
 
 ![Entidades](https://i.imgur.com/7YTdUBC.png)
 
-O código das entidades ficou assim: 
-``` JAVA
-...
-@Entity
-@Table(name = "acao")
-@NamedQueries({
-    @NamedQuery(name = "Acao.findAll", query = "SELECT a FROM Acao a")})
-public class Acao implements Serializable {
-
-    private static final long serialVersionUID = 1L;
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Basic(optional = false)
-    @Column(name = "idacao")
-    private Integer idacao;
-    @Column(name = "acao")
-    private Integer acao;
-
-    public Acao() {
-    }
-
-    @Override
-    public String toString() {
-        return "Entidade.Acao[ idacao=" + idacao + " ]";
-    }
-   ... 
-}
-``` 
-
-* Depois disso, criamos os DAOs (Data Acces Object), para fazer a persistência das entidades que tinham sido geradas. Foi criado uma classe DAOGenerico e uma classe específica para cada entidade:
-
-![DAOs](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24726922_1339499542827230_1869732202_n.png?oh=18bf58cc5965b4a5d8a5e3ce13935ab0&oe=5A270175) 
-
-O código em java da classe _DAOGenerico_ ficou assim:
+E o código JAVA para realizar a coleta e armazenamento ficou assim:
 
 ``` JAVA
 ...
+public class Main {
 
-public class DAOGenerico<T> {
-
-    public static EntityManager em = Persistence.createEntityManagerFactory("UP").createEntityManager();
-    private Class clazz;
-
-    public DAOGenerico(Class clazz) {
-        this.clazz = clazz;
-    }
-
-    public void inserir(T e) {
-        em.getTransaction().begin();
-        em.persist(e);
-        em.getTransaction().commit();
-    }
-
-    public void atualizar(T e) {
-        em.getTransaction().begin();
-        em.merge(e);
-        em.getTransaction().commit();
-    }
-
-    public void remover(T e) {
-        em.getTransaction().begin();
-        em.remove(e);
-        em.getTransaction().commit();
-    }
-
-   ...
-}
-
-
-```
-
-* Por fim foi feita a ligação entre a aplicação e o Arduino, com a classe _AcessaArduino_: 
-
-![Acessa](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24581074_1339510622826122_1636073521_n.png?oh=669d2e19039f37e49cfefb3626b1d030&oe=5A26DFFE)
-
-O código da classe _AcessaArduino_ ficou assim: 
-
-``` JAVA
-...
-public class AcessaArduino extends Observable implements SerialPortEventListener {
-
-    private String portaSelecionada;
-    private String tempString = "";
-    SerialPort serialPort;
     /**
-     * The port we're normally going to use.
+     * @param args the command line arguments
+     * @throws java.io.IOException
      */
-    private static final String PORT_NAMES[] = {
-        // Mac OS X
-        "serial-A9007UX1",
-        //linux
-        "/dev/tty/usb", "/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyUSB2", "/dev/ttyACM0", "/dev/ttyACM1",
-        "/dev/ttyACM2", "/dev/ttyACM3", "/dev/ttyACM4", "/dev/ttyACM5", "/dev/ttyACM6",
-        // windows
-        "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "COM10", "COM11", "COM12", "COM13"
-    };
-    /**
-     * Buffered input stream from the port
-     */
-    private BufferedReader input;
-    /**
-     * The output stream to the port
-     */
-    private OutputStream output;
-    /**
-     * Milliseconds to block while waiting for port open
-     */
-    private static final int TIME_OUT = 2000;
-    /**
-     * Default bits per second for COM port.
-     */
-    private static final int DATA_RATE = 9600;
+    static DAOSensor daoSensor = new DAOSensor();
+    static DAOTipoSensor daoTipoSensor = new DAOTipoSensor();
+    static DAOColetaDados daoColetor = new DAOColetaDados();
+    static int controllerBD = 1;
 
-  
-    public String getDadosArduino() {
-        return tempString;
-    }
+    public static void main(String[] args) throws IOException {
 
-    public void setDataToArduino(SerialPort portaDeComunicacao, String valor) {
+        //Inicializando conexão com o arduino
+        Socket s = new Socket("172.16.1.100", 80);
+        // cria um DataOutputStrea e um DataInputStream para permitir que um aplicativo leia ou escreva
+        // tipos de dados Java primitivos de um fluxo de entrada
+        DataOutputStream out = new DataOutputStream(s.getOutputStream());
+        DataInputStream in = new DataInputStream(s.getInputStream());
+
         try {
-            output.write(valor.getBytes());
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
+            //Criando e inserindo os tipos de sensores
+            TipoSensor sensorTemp = new TipoSensor(1, "Sensor de temperatura LM35", 0, 1000);
+            TipoSensor sensorLum = new TipoSensor(2, "P7 - Sensor de Luminosidade", 0, 1000);
+
+            daoTipoSensor.inserir(sensorTemp);
+            daoTipoSensor.inserir(sensorLum);
+
+            /*-------------------------------------------------*/
+            //Criando e inserindo os sensores
+            Sensor temperatura = new Sensor(1, "LM35", "Celsius", "medir a temperatura do ambiente", true);
+            temperatura.setTipoSensorIdTipoSensor(daoTipoSensor.obter(1));
+            Sensor luminosidade = new Sensor(2, "P7 - Sensor de Luminosidade", "Lumens", "medir a luminosidade do ambiente", true);
+            luminosidade.setTipoSensorIdTipoSensor(daoTipoSensor.obter(2));
+
+            daoSensor.inserir(temperatura);
+            daoSensor.inserir(luminosidade);
+
+        } catch (Exception ex) {
+            System.out.println("Data Already Persisted");
+        }
+        /*-------------------------------------------------*/
+
+        //Mensagem para iniciar o envio de mensagens
+        String a = "conecta em mim :3";
+
+        out.writeUTF(a);
+
+        System.out.println("Inicializando a leitura");
+        byte[] buffer = new byte[1024];
+
+        while (true) {
+
+            int retorno = in.read(buffer);
+
+            String x = new String(buffer);
+            String splitter[] = x.split("-");
+            String valorTemp = splitter[0];
+            String valorLumi = splitter[1];
+
+            System.out.println("valor temp: " + valorTemp);
+            System.out.println("valor lumi: " + valorLumi);
+            System.out.println("valor controler: " + controllerBD);
+            ColetaDados coletaTemp = new ColetaDados(controllerBD);
+            coletaTemp.setSensorIdSensor(daoSensor.obter(1));
+            System.out.println("size: "+valorTemp.length());
+            coletaTemp.setDadoColeta(new String(valorTemp));
+            
+            //inserindo no banco
+            daoColetor.inserir(coletaTemp);
+            controllerBD++;
+
+            ColetaDados coletaLumi = new ColetaDados(controllerBD);
+            coletaLumi.setSensorIdSensor(daoSensor.obter(2));
+            coletaLumi.setDadoColeta(new String(valorLumi));
+            
+            //inserindo no banco
+            daoColetor.inserir(coletaLumi);
+            controllerBD++;
         }
     }
-
-   ...
-
 }
-
-
-
-```
-
-
-* O sistema fica executando esperando para receber ou enviar dados, sejam eles do banco para o Arduino ou da Aplicação WEB para o arduino:
-``` JAVA
-public static void main(String[] args) {
-    System.out.println("Só chora manu, se nao tiver até amanha de tarde");
-}
-
 ```
