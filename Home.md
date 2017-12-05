@@ -1,57 +1,49 @@
-# Manila GreenHouse
+# Estação Meet
 
 
-![Home](https://scontent.fbfh2-1.fna.fbcdn.net/v/t35.0-12/24726154_1339467396163778_1831101854_o.png?oh=99856a810a2fb155540b8b49b4a6a6e6&oe=5A26D6B2)
-O projeto Manila GreenHouse é uma estufa para plantas, automatizada e controlavel via interface web. Com ela é possivel acompanhar o desenvolvimento, observar o histórico e as condições da sua planta diretamente do navegador. Além disso, é possivel realizar irrigações e outras funções remotamente.
+O projeto Estação Meet é uma mini estação metereologica para monitorar qualquer ambiente. Utiliza de sensores para realizar a coleta sobre informações do ambiente e realiza o armazenamento dessas infomações via envio para uma página web utilizando um Ethernet Shield Arduino. Com ela é possivel acompanhar seus sensores de qualquer computador com acesso a Internet.
 
-A organização do projeto é dividida em três partes principais, são elas:
-* Aplicação Java para realizar a comunicação do arduino com o banco de dados e a página web.
-* Codigo do arduino, utilizado para realizar as funções de irrigação, coletar informações sobre a umidade da terra, umidade do ar e temperatura e acender e apagar a iluminação interna da estufa.
-* Aplicação web, onde o usuário pode visualizar as informações referentes a sua planta.
+
+A organização do projeto é dividida em duas partes principais, são elas:
+* Codigo do arduino, utilizado para realizar as funções de coleta de informações dos sensores, os sensores utilizados foram, um sensor de luminosidade e um sensor de temperatura, e enviar para uma página web utilizando um Ethernet Shield Arduino.
+* Aplicação Java para realizar a coleta e desserialização dos dados coletados, para então serem persistindo no banco de dados.
 
 
 Para o entendimento deste projeto é importante ter o conhecimento das seguintes linguagens de programação bem como as seguintes ferramentas:
-* Linguagem de Programação _C_ (Arduino), _Java_ (Para implementação da comunicação e persistencia dos dados_), _PHP_, _CSS_,_HTML_ (para o desenvolvimento da parte web do projeto);
+* Linguagem de Programação _C_ (Arduino), _Java_ (Para implementação da comunicação e persistencia dos dados_);
 * [Arduino IDE](https://www.arduino.cc/en/main/software)
 * [MySQL](https://www.mysql.com/): Sistema gerenciador de banco de dados relacional de código aberto.
-* [XAMPP](https://www.apachefriends.org/pt_br/index.html)
 
-O código pode ser encontrado no seguinte repositório: www.github.com/mazzer2009
+
+O código pode ser encontrado no seguinte repositório: www.github.com/renanvh/projetocomp
+
 
 ## Componentes Fisicos
 Para a realização deste projeto foram utilizados os seguintes materiais:
 * 01 - Arduino UNO.
-* 03 - Relé. 
-* 01 - Sensor de umidade do solo YL-69.
-* 01 - Sensor de temperatura e umidade do ar DHT-11.
-* 01 - Bomba da água AD20P.
+* 01 - Sensor de temperatura.
+* 01 - Sensor de luminosidade.
+* 01 - Ethernet Shield Arduino Wiznet W5100 
+* 01 - Hub (agradecimento especial para o Geazzy)
+* 3 cabos de rede.
 * Vários Jumpers.
-* 01 - Lâmpada Fluorescente.
-* 01 - Fonte de 12V.
-* 05 - Coolers L100BK Storm.
-* 01 - Caixa de madeira.
+
 
 A instalação dos componentes foi realizada seguindo:
-### Relés
-O relé é responsável por abrir ou fechar o circuito que leva energia até os outros componentes. Neste projeto foram utilizados 03 relés, um para ligar a lampada, um para ligar a bomba da água e outro para ligar os coolers.
+### Sensor de luminosidade
+O sensor de luminosidade é responsavel por monitorar a lumininosidade do ambiente.
 
+![Exemplo Sensor de luminosidade](https://s3-sa-east-1.amazonaws.com/multilogica-files/Modulo_Sensor_de_Luz_com_LDR_e_LEDs_sequenciais_Exemplo.jpg)
 
-![Exemplo Circuito Relé](https://www.filipeflop.com/wp-content/uploads/2013/02/Modulo_rele_2canais_lampadas_.png)
+### Sensor de temperatura
+O sensor de temperatura é utilizado para monitorar a temperatura do ambiente.
 
-### Sensor de umidade do solo YL-69
-O sensor YL-69 é utilizado para medir a umidade do solo. Neste projeto ele foi utilizado para verificar se a planta necessita de água ou não.
+![Exemplo Sensor de temperatura](https://ferpinheiro.files.wordpress.com/2011/09/untitled-sketch_bb2.jpg)
 
-![Exemplo circuito YL-69](http://qqtrading.com.my/image/contents/soil-moisture-sensor-arduino.jpg)
+### HUB
+O HUB é utilizado para criar uma rede entre o Ethernet Shield Arduino e o cmputador que irá coletar e armazenar os dados monitorados pelos sensores de luminosidade e temperatura.
 
-### Sensor de temperatura e umidade  DHT-11
-O sensor DHT-11 é utilizada para monitorar a temperatura e a umidade do ar no interior da estufa. Caso a umidade do ar estivesse elevada, a lâmpada era ligada, visando diminuir a umidade do ambiente.
-
-![Exemplo circuito DHT-11](https://www.filipeflop.com/wp-content/uploads/2013/08/Circuito_DHT11.jpg)
-
-### Bomba d'água AD20P
-A bomba d'água é utilizada para irrigar a planta. Dependendo do valor retornado pelo sensor de umidade YL-69, a bomba d'água é acionada, umidificando o solo em que a planta se encontra.
-
-![Bomba D'água AD20P](https://mlb-s1-p.mlstatic.com/539611-MLB20601249234_022016-C.jpg)
+![HUB](http://images.tcdn.com.br/img/img_prod/494653/hub_encore_8_portas_10_100_enh908_nwy_246_2_20170204040928.jpg)
 
 Para ligar a bomba AD20P ao projeto, foi utilizado um relé juntamente com uma fonte de 12v. O funcionamento ocorre da seguinte forma. A fonte é ligada em uma tomada, o cabo positivo da fonte é conectado ao relé, e o cabo negativo é conectado diretamente na bomba d'água. O cabo positivo da bomba AD20P é conectado ao relé. O relé faz o chaveamento da energia vinda da fonte, podendo ligar e desligar a bomba.
 
